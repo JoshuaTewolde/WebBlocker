@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- For System.Windows.Automation (UI Automation client), used to read address bars. -->
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WebBlocker.Agent</RootNamespace>
+    <AssemblyName>WebBlocker.Agent</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WebBlocker.Core\WebBlocker.Core.csproj" />
+  </ItemGroup>
+
+</Project>

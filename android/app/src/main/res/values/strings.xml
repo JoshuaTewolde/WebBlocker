@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watcher_label">WebBlocker time limits</string>
+    <string name="watcher_description">Reads the address bar of Chrome, Firefox and other browsers to count time per site, enforce daily limits and keep your browsing history on this phone. It reads nothing in other apps and sends nothing anywhere.</string>
+</resources>

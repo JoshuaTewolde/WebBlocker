@@ -1,0 +1,2 @@
+# Shell script used on Linux/macOS: keep Unix line endings.
+gradlew text eol=lf

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WebBlocker.Agent/WebBlocker.Agent.csproj" />
+    <Project Path="src/WebBlocker.Cli/WebBlocker.Cli.csproj" />
+    <Project Path="src/WebBlocker.Core/WebBlocker.Core.csproj" />
+    <Project Path="src/WebBlocker.Service/WebBlocker.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WebBlocker.Core.Tests/WebBlocker.Core.Tests.csproj" />
+  </Folder>
+</Solution>
