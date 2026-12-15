@@ -7,6 +7,7 @@ import android.os.PowerManager
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import app.webblocker.core.AddressBar
 import app.webblocker.core.Snapshot
 import app.webblocker.core.TrackerAction
 import app.webblocker.core.UsageTracker
@@ -51,6 +52,8 @@ class WatcherService : AccessibilityService() {
         )
     }
 
+    private var sawTaggedBar = false
+    private var lastSeen: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val loop = object : Runnable {
         override fun run() {
@@ -84,6 +87,11 @@ class WatcherService : AccessibilityService() {
     private fun tick() {
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val snap = if (screenOn) readBrowser() else null
+        val seen = snap?.let { "${it.browser} ${UsageTracker.hostFromAddressBar(it.addressBar)}${if (it.editing) " (typing)" else ""}" }
+        if (seen != lastSeen) {
+            Log.d(TAG, "In front: ${seen ?: "no browser page"}")
+            lastSeen = seen
+        }
         for (a in Blocker.tracker.tick(System.currentTimeMillis(), snap, screenOn, Blocker.rules)) {
             when (a) {
                 is TrackerAction.GoHome -> {
@@ -108,8 +116,35 @@ class WatcherService : AccessibilityService() {
             val node = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").firstOrNull { !it.text.isNullOrBlank() }
             if (node != null) return Snapshot(name, node.text.toString(), editing = node.isFocused)
         }
+        sawTaggedBar = false
+        findTagged(root, 0)?.let { return Snapshot(name, it.first, editing = it.second) }
+        // Firefox's toolbar with no address in it (new tab, typing nothing yet): don't guess
+        // from other text on screen, such as search suggestions.
+        if (sawTaggedBar) return null
         // Newer toolbars without a known id: the first text outside the web page that looks like a site.
         return findAddress(root, 0)?.let { (text, focused) -> Snapshot(name, text, editing = focused) }
+    }
+
+    /**
+     * Firefox's Compose toolbar: the address is only in the label of the node tagged
+     * ADDRESSBAR_URL_BOX; while typing, the text box is ADDRESSBAR_SEARCH_BOX.
+     */
+    private fun findTagged(node: AccessibilityNodeInfo, depth: Int): Pair<String, Boolean>? {
+        if (depth > 30 || node.className == "android.webkit.WebView") return null
+        val tag = node.viewIdResourceName
+        if (tag == AddressBar.FIREFOX_SEARCH_BOX || tag == AddressBar.FIREFOX_URL_BOX) sawTaggedBar = true
+        when (tag) {
+            AddressBar.FIREFOX_SEARCH_BOX -> node.text?.toString()?.takeIf { it.isNotBlank() }?.let { return it to true }
+            AddressBar.FIREFOX_URL_BOX -> {
+                val label = node.text?.toString()?.takeIf { it.isNotBlank() } ?: node.contentDescription?.toString()
+                label?.let(AddressBar::fromLabel)?.let { return it to false }
+            }
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            findTagged(child, depth + 1)?.let { return it }
+        }
+        return null
     }
 
     private fun findAddress(node: AccessibilityNodeInfo, depth: Int): Pair<String, Boolean>? {
