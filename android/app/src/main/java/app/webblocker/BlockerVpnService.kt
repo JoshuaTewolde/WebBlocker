@@ -100,10 +100,16 @@ class BlockerVpnService : VpnService() {
             .setConfigureIntent(
                 PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             )
-        try {
-            builder.addDisallowedApplication(packageName)   // our own lookups go straight out
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.w(TAG, "Couldn't leave the app out of its own VPN", e)
+        // Our own lookups go straight out. Android Auto and Google Play Services (which
+        // runs wireless Android Auto's connection) are left out too: Android Auto won't
+        // connect to the car while their traffic is inside a VPN, and neither is a browser.
+        val excluded = listOf(packageName, "com.google.android.projection.gearhead", "com.google.android.gms")
+        for (pkg in excluded) {
+            try {
+                builder.addDisallowedApplication(pkg)
+            } catch (e: PackageManager.NameNotFoundException) {
+                if (pkg == packageName) Log.w(TAG, "Couldn't leave the app out of its own VPN", e)
+            }
         }
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
 
